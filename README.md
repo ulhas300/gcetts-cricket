@@ -74,7 +74,8 @@ npm run preview:viewer       # or preview:controller
 ## Customising
 
 - Branding text: header in `src/app.js` (search `GCETTS`), footer in `src/index.html`, splash text in `tools/make_icons.py`. Launcher names (GCETTS Cricket / GCETTS Scorer) and package IDs: `scripts/build.mjs`.
-- Viewer tabs: `VIEWER_TABS` at the top of `src/app.js` (`['score','card','balls']`).
+- Viewer tabs: `VIEWER_TABS` at the top of `src/app.js`. Now `['score','card','balls']` (Score, Scorecard with player photos, ball-by-ball); remove any you do not want viewers to see. Viewers never get photo upload or the player PDF.
+- More scorers: Firebase Authentication > Add user for each, then add every UID to both lists in `firestore.rules` and Publish. One shared login also works on any number of phones.
 - Logos: replace the files in `assets/`, run `pip install pillow && python3 tools/make_icons.py`, and commit the updated `icons/` folder.
 - Players are matched to photos by their position in the team list, so do not reorder players after uploading photos.
 - The Firestore free quota is 50k reads a day. Very large audiences may need the Blaze plan.

@@ -1,7 +1,8 @@
 /* College Cricket Scorer - one codebase, two apps.
    window.APP_MODE = 'viewer' | 'controller' (written by scripts/build.mjs) */
 const MODE=window.APP_MODE==='viewer'?'viewer':'controller',CTRL=MODE==='controller';
-const VIEWER_TABS=['score'];   /* tabs the viewer app shows. Add 'card' and/or 'balls' to show more */
+const VIEWER_DEFAULT='card';   /* tab the viewer app opens first: 'score', 'card' or 'balls' */
+const VIEWER_TABS=['score','card','balls'];   /* tabs the viewer app shows. Add 'card' and/or 'balls' to show more */
 const FB=window.FB;
 let M=[],cid=null,tab='score',vi=0,form=null,pend={e:'',w:'',who:'s',fl:''},ballFx='',pop=0,lastKey='',ppick='0:0';
 let loaded=false,errMsg='',loginErr='',loginEm='',authS=CTRL?'loading':'in',sync={pending:false,cache:false},lastJson='',unsub=null,counts={},wasOver={},afterFx=null;
@@ -88,8 +89,8 @@ function photoCardH(m){const q=ppick.split(':').map(Number),has=!!photos[q[0]+'_
 /* ---------- views: setup, login, home, match ---------- */
 const setupH=()=>`${hero()}<div class="card"><h1>Firebase not set up</h1><p class="sm g">Open <b>src/firebase-config.js</b>, paste your Firebase web-app config, then rebuild the app. See README.md, step 1.</p></div>`;
 const loginH=()=>`${hero()}<div class="card"><h1>Controller sign in</h1>
- <label class="g sm">Email</label><input id="em" type="email" autocomplete="username" value="${esc(loginEm)}">
- <label class="g sm" style="display:block;margin-top:8px">Password</label><input id="pw" type="password" autocomplete="current-password">
+ <label class="g sm">Email</label><input id="em" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(loginEm)}">
+ <label class="g sm" style="display:block;margin-top:8px">Password</label><input id="pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"><label class="g sm" style="display:block;margin-top:6px"><input type="checkbox" onchange="document.getElementById('pw').type=this.checked?'text':'password'"> Show password</label>
  <div class="sm" style="color:#d93025;margin-top:8px">${esc(loginErr)}</div><div style="height:8px"></div><button class="pri" onclick="doLogin()">Sign in</button></div>`;
 
 function homeH(){
@@ -112,7 +113,7 @@ function formH(){const f=form,e=!!f.id,m=e?gm():null;const d=m||{title:'College 
 
 function matchH(m){const rows=m.teams.map((t,ti)=>{const i=m.innings.findIndex(x=>x.bat===ti);let sc='<span class="g sm">Yet to bat</span>';if(i>=0){const s=stats(m,i);sc=`<span class="sc">${s.runs}/${s.wk}</span> <span class="g sm">(${ov(s.l)}/${m.overs})</span>`}
   return `<div class="tr"><span class="tn">${badge(t)}<b>${esc(t.name)}</b></span><span>${sc}</span></div>`}).join('');
- if(!CTRL&&!VIEWER_TABS.includes(tab))tab=VIEWER_TABS[0];
+ if(!CTRL&&!VIEWER_TABS.includes(tab))tab=VIEWER_TABS.includes(VIEWER_DEFAULT)?VIEWER_DEFAULT:VIEWER_TABS[0];
  const top=CTRL?`<div class="top"><button onclick="cid=null;render()">← Matches</button><span class="sp"></span>${chipH()}<button onclick="editForm()">Edit teams</button><button class="pri" onclick="pdf()">⬇ Score PDF</button></div>`
   :`<div class="top"><button onclick="cid=null;render()">← Matches</button><span class="sp"></span>${chipH()}<button class="pri" onclick="pdf()">⬇ PDF</button></div>`;
  const names={score:'Score',card:'Scorecard',balls:'Balls'},tabs=CTRL?['score','card','balls']:VIEWER_TABS;
@@ -181,7 +182,7 @@ function render(){const a=document.getElementById('app');
  if(pop){document.querySelectorAll('.board .sc').forEach(e=>e.classList.add('pop'));pop=0}ballFx=''}
 function newForm(){form={};render()}
 function editForm(){form={id:cid};render()}
-function openM(id){cid=id;tab=CTRL?'score':VIEWER_TABS[0];vi=0;pend={e:'',w:'',who:'s',fl:''};render()}
+function openM(id){cid=id;tab=CTRL?'score':VIEWER_DEFAULT;vi=0;pend={e:'',w:'',who:'s',fl:''};render()}
 function saveForm(){const g=id=>document.getElementById(id).value.trim(),pl=(id,p)=>{let a=g(id).split('\n').map(x=>x.trim()).filter(Boolean);return a.length>=2?a:[...Array(11)].map((_,i)=>p+(i+1))};
  const teams=[{name:g('ta')||'Team 1',players:pl('pa','A Player ')},{name:g('tb')||'Team 2',players:pl('pb','B Player ')}];
  const base={title:g('ti')||'Match',venue:g('ve'),date:g('da'),overs:+g('ov')||10,teams};
@@ -310,7 +311,8 @@ function stopSync(){if(unsub){unsub();unsub=null}}
 function retry(){stopSync();errMsg='';startSync();render()}
 function doLogin(){const e=document.getElementById('em').value.trim(),p=document.getElementById('pw').value;loginEm=e;loginErr='';
  if(!e||!p){loginErr='Enter email and password';render();return}
- FB.signIn(e,p).catch(x=>{loginErr=/network/i.test((x&&x.code)||'')?'No internet connection':'Wrong email or password';render()})}
+ FB.signIn(e,p).catch(x=>{const c=(x&&x.code)||'';
+  loginErr=/network/.test(c)?'No internet connection':/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)?'Wrong email or password':/too-many/.test(c)?'Too many attempts. Wait a few minutes and try again.':/operation-not-allowed/.test(c)?'Email/Password sign-in is not enabled in Firebase (Authentication > Sign-in method).':/api-key/.test(c)?'This app has a wrong Firebase key. Rebuild it with the correct src/firebase-config.js.':/user-disabled/.test(c)?'This account is disabled in Firebase.':'Sign-in failed ('+(c||x)+')';render()})}
 function logout(){if(confirm('Sign out of the controller?'))FB.signOut()}
 
 /* ---------- boot ---------- */
