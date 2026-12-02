@@ -1,0 +1,24 @@
+{
+  "name": "college-cricket-scorer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Live cricket scorer: viewer app + controller app, synced with Firebase",
+  "scripts": {
+    "build:viewer": "node scripts/build.mjs viewer",
+    "build:controller": "node scripts/build.mjs controller",
+    "preview:viewer": "node scripts/build.mjs viewer && npx serve www",
+    "preview:controller": "node scripts/build.mjs controller && npx serve www"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/filesystem": "^6.0.0",
+    "@capacitor/share": "^6.0.0",
+    "firebase": "^10.12.0",
+    "jspdf": "2.5.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0",
+    "esbuild": "^0.21.5"
+  }
+}
