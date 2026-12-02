@@ -30,6 +30,10 @@ window.FB={
   /* player photos: one small doc per match, keys like "0_3" = team 0, player 3 (96px JPEG data URLs) */
   watchPhotos:(id,cb,err)=>onSnapshot(doc(db,'photos',id),s=>cb(s.exists()?s.data():{}),err),
   savePhoto:(id,key,data)=>setDoc(doc(db,'photos',id),{[key]:data},{merge:true}),
+  /* saved teams (controller only): doc id = slug of the team name */
+  watchTeams:(cb,err)=>onSnapshot(collection(db,'teams'),sn=>cb(sn.docs.map(d=>({...d.data(),id:d.id}))),err),
+  saveTeam:t=>setDoc(doc(db,'teams',t.id),{name:t.name,players:t.players}),
+  removeTeam:id=>deleteDoc(doc(db,'teams',id)),
   removePhoto:(id,key)=>setDoc(doc(db,'photos',id),{[key]:deleteField()},{merge:true})
 };
 

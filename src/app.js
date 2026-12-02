@@ -6,7 +6,7 @@ const VIEWER_TABS=['score','card','balls'];   /* tabs the viewer app shows. Add 
 const FB=window.FB;
 let M=[],cid=null,tab='score',vi=0,form=null,pend={e:'',w:'',who:'s',fl:''},ballFx='',pop=0,lastKey='',ppick='0:0';
 let loaded=false,errMsg='',loginErr='',loginEm='',authS=CTRL?'loading':'in',sync={pending:false,cache:false},lastJson='',unsub=null,counts={},wasOver={},afterFx=null;
-let photos={},phFor=null,phUnsub=null;
+let photos={},phFor=null,phUnsub=null,saved=[],unsubT=null;
 const tot=m=>m.innings.reduce((a,i)=>a+i.balls.length,0);
 const push=m=>{m.u=Date.now();FB.saveMatch(m).catch(e=>toast('Could not save: '+((e&&(e.code||e.message))||e)))};
 function toast(t){const o=document.createElement('div');o.className='toast';o.textContent=t;document.body.appendChild(o);setTimeout(()=>o.remove(),4000)}
@@ -86,6 +86,16 @@ function photoCardH(m){const q=ppick.split(':').map(Number),has=!!photos[q[0]+'_
  <div style="display:flex;align-items:center;gap:12px;margin-top:10px">${ph(q[0],q[1],64)}
  <label class="filebtn">${has?'Change photo':'Upload photo'}<input type="file" accept="image/*" hidden onchange="upPhoto(this)"></label>${has?'<button class="red" onclick="delPhoto()">Remove</button>':''}</div></div>`}
 
+
+/* ---------- saved teams (controller): name + players, auto-filled in new matches ---------- */
+const slug=n=>String(n||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const isDef=t=>!String(t).trim()||String(t).split('\n').every(l=>!l.trim()||/^[AB] Player \d+$/.test(l.trim()));
+const savedChips=(ni,pi)=>saved.length?`<div class="chips">${saved.map(t=>`<button type="button" class="chip2" onclick="loadTeam('${ni}','${pi}','${t.id}')">${esc(t.name)}</button>`).join('')}</div>`:'';
+function loadTeam(ni,pi,id){const t=saved.find(x=>x.id===id);if(!t)return;document.getElementById(ni).value=t.name;document.getElementById(pi).value=t.players.join('\n')}
+function teamTyped(ni,pi){const n=document.getElementById(ni).value,t=saved.find(x=>slug(x.name)===slug(n)),ta=document.getElementById(pi);if(t&&slug(n)&&isDef(ta.value))ta.value=t.players.join('\n')}
+function delTeam(id){const t=saved.find(x=>x.id===id);if(t&&confirm('Remove saved team "'+t.name+'"? Past matches are not affected.'))FB.removeTeam(id).catch(e=>toast('Could not remove: '+((e&&(e.code||e.message))||e)))}
+const savedH=()=>CTRL&&saved.length?`<div class="card"><b>Saved teams</b><p class="g sm" style="margin:4px 0 8px">Players fill in automatically when you pick or type the team name in a new match.</p>${saved.map(t=>`<div class="tr"><span class="tn">${badge(t)}<b>${esc(t.name)}</b>&nbsp;<span class="g sm">${t.players.length} players</span></span><button class="red" style="width:auto;padding:6px 12px;margin:0" onclick="delTeam('${t.id}')">Remove</button></div>`).join('')}</div>`:'';
+
 /* ---------- views: setup, login, home, match ---------- */
 const setupH=()=>`${hero()}<div class="card"><h1>Firebase not set up</h1><p class="sm g">Open <b>src/firebase-config.js</b>, paste your Firebase web-app config, then rebuild the app. See README.md, step 1.</p></div>`;
 const loginH=()=>`${hero()}<div class="card"><h1>Controller sign in</h1>
@@ -93,7 +103,8 @@ const loginH=()=>`${hero()}<div class="card"><h1>Controller sign in</h1>
  <label class="g sm" style="display:block;margin-top:8px">Password</label><input id="pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"><label class="g sm" style="display:block;margin-top:6px"><input type="checkbox" onchange="document.getElementById('pw').type=this.checked?'text':'password'"> Show password</label>
  <div class="sm" style="color:#d93025;margin-top:8px">${esc(loginErr)}</div><div style="height:8px"></div><button class="pri" onclick="doLogin()">Sign in</button></div>`;
 
-function homeH(){
+function homeH(){return homeH0()+savedH()}
+function homeH0(){
  const bar=CTRL?`<div class="top"><button class="pri" onclick="newForm()">+ New match</button><span class="sp"></span>${chipH()}<button onclick="logout()">Sign out</button></div>`
   :`<div class="top"><span class="sp"></span>${chipH()}</div>`;
  return hero()+bar+(M.length?M.slice().reverse().map(m=>{const rows=m.teams.map((t,ti)=>{const i=m.innings.findIndex(x=>x.bat===ti);let sc='Yet to bat';if(i>=0){const s=stats(m,i);sc=`${s.runs}/${s.wk} <span class="g sm">(${ov(s.l)})</span>`}
@@ -102,10 +113,11 @@ function homeH(){
   `<p class="g">${CTRL?'No matches yet. Tap "New match" to begin.':'No matches yet. Live matches will appear here automatically.'}</p>`)}
 
 function formH(){const f=form,e=!!f.id,m=e?gm():null;const d=m||{title:'College Cricket Match',venue:'',date:new Date().toISOString().slice(0,10),overs:10,teams:[{name:'Team A',players:[...Array(11)].map((_,i)=>'A Player '+(i+1))},{name:'Team B',players:[...Array(11)].map((_,i)=>'B Player '+(i+1))}]};
+ if(!m)d.teams.forEach(t=>{const sv=saved.find(x=>slug(x.name)===slug(t.name));if(sv)t.players=sv.players.slice()});
  return `<div class="top"><button onclick="form=null;render()">← Back</button></div><div class="card"><h1>${e?'Edit match':'New match'}</h1>
  <div class="f"><div><label>Match title</label><input id="ti" value="${esc(d.title)}"></div><div><label>Venue</label><input id="ve" value="${esc(d.venue)}"></div>
  <div><label>Date</label><input id="da" type="date" value="${d.date}"></div><div><label>Overs per innings</label><input id="ov" type="number" min="1" max="50" value="${d.overs}"></div>
- <div><label>Team 1 name</label><input id="ta" value="${esc(d.teams[0].name)}"></div><div><label>Team 2 name</label><input id="tb" value="${esc(d.teams[1].name)}"></div>
+ <div><label>Team 1 name</label><input id="ta" oninput="teamTyped('ta','pa')" value="${esc(d.teams[0].name)}">${savedChips('ta','pa')}</div><div><label>Team 2 name</label><input id="tb" oninput="teamTyped('tb','pb')" value="${esc(d.teams[1].name)}">${savedChips('tb','pb')}</div>
  <div><label>Players - Team 1 (one per line)</label><textarea id="pa" rows="12">${esc(d.teams[0].players.join('\n'))}</textarea></div>
  <div><label>Players - Team 2 (one per line)</label><textarea id="pb" rows="12">${esc(d.teams[1].players.join('\n'))}</textarea></div></div>
  ${e?'<p class="g sm">You can rename players, but do not reorder or delete lines once scoring has started.</p>':`<label class="g sm">Batting first</label><select id="bf"><option value="0">Team 1</option><option value="1">Team 2</option></select>`}
@@ -185,6 +197,7 @@ function editForm(){form={id:cid};render()}
 function openM(id){cid=id;tab=CTRL?'score':VIEWER_DEFAULT;vi=0;pend={e:'',w:'',who:'s',fl:''};render()}
 function saveForm(){const g=id=>document.getElementById(id).value.trim(),pl=(id,p)=>{let a=g(id).split('\n').map(x=>x.trim()).filter(Boolean);return a.length>=2?a:[...Array(11)].map((_,i)=>p+(i+1))};
  const teams=[{name:g('ta')||'Team 1',players:pl('pa','A Player ')},{name:g('tb')||'Team 2',players:pl('pb','B Player ')}];
+ [['pa',0],['pb',1]].forEach(a=>{const lines=g(a[0]).split('\n').map(x=>x.trim()).filter(Boolean),n=teams[a[1]].name;if(lines.length>=2&&!isDef(g(a[0]))&&slug(n))FB.saveTeam({id:slug(n),name:n,players:lines}).catch(e=>toast('Could not save team: '+((e&&(e.code||e.message))||e)))});
  const base={title:g('ti')||'Match',venue:g('ve'),date:g('da'),overs:+g('ov')||10,teams};
  if(form.id){Object.assign(gm(),base);push(gm())}else{const bf=+document.getElementById('bf').value;
   const m=Object.assign({id:'m'+Date.now(),innings:[{bat:bf,balls:[],s:-1,n:-1,bo:-1,done:false}],cur:0,over:false},base);M.push(m);cid=m.id;push(m)}
@@ -305,9 +318,10 @@ function onData(list,meta){if(meta)sync=meta;
  M=list;if(cid&&!M.some(m=>m.id===cid))cid=null;
  if(!form){render();if(afterFx){const f=afterFx;afterFx=null;f()}}}
 function startSync(){if(unsub)return;
+ if(CTRL&&!unsubT){try{unsubT=FB.watchTeams(l=>{saved=l.sort((a,b)=>String(a.name).localeCompare(String(b.name)));if(loaded&&!form)render()},()=>{})}catch(e){}}
  try{unsub=FB.watchMatches(onData,e=>{unsub=null;errMsg=(e&&e.code==='permission-denied')?'Permission denied. Check the Firestore rules.':'Cannot reach the server. Check your internet connection.';render()},CTRL)}
  catch(e){errMsg=String(e);render()}}
-function stopSync(){if(unsub){unsub();unsub=null}}
+function stopSync(){if(unsub){unsub();unsub=null}if(unsubT){unsubT();unsubT=null}saved=[]}
 function retry(){stopSync();errMsg='';startSync();render()}
 function doLogin(){const e=document.getElementById('em').value.trim(),p=document.getElementById('pw').value;loginEm=e;loginErr='';
  if(!e||!p){loginErr='Enter email and password';render();return}

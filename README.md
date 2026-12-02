@@ -71,6 +71,10 @@ npm run preview:viewer       # or preview:controller
 - Only the UID(s) in `firestore.rules` can write. Viewers can only read.
 - PDFs inside the Android app open the share sheet (Save to Files, Drive, WhatsApp), because Android WebView cannot download them directly.
 
+## Saved teams (controller)
+
+When you tap **Start match** (or **Save changes**) the app saves each team's name and player list. Next time, in **New match**, pick the team chip under the team name, or just type the same name, and the players fill in by themselves. Edit the list first and it is saved again. Remove a saved team from the **Saved teams** card on the home screen. Teams are stored in Firestore (`teams`), so they stay when you update or reinstall the app and are shared by every controller login. Add the `teams` block from `firestore.rules` in the Firebase console and Publish.
+
 ## Customising
 
 - Branding text: header in `src/app.js` (search `GCETTS`), footer in `src/index.html`, splash text in `tools/make_icons.py`. Launcher names (GCETTS Cricket / GCETTS Scorer) and package IDs: `scripts/build.mjs`.
