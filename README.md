@@ -71,6 +71,19 @@ npm run preview:viewer       # or preview:controller
 - Only the UID(s) in `firestore.rules` can write. Viewers can only read.
 - PDFs inside the Android app open the share sheet (Save to Files, Drive, WhatsApp), because Android WebView cannot download them directly.
 
+## Website for iPhone, iPad and PC
+
+The viewer app also runs as a website (Score, Scorecard, Balls, live updates, Score PDF), built and published automatically by `.github/workflows/deploy-web.yml`.
+
+1. Repo must be **Public** (GitHub Pages is free only for public repos).
+2. GitHub repo > **Settings > Pages > Build and deployment > Source: GitHub Actions**.
+3. Push (or run **Actions > Deploy website > Run workflow**). When green, the link is `https://<your-username>.github.io/<repo-name>/`.
+4. Share that link. iPhone: Safari > Share > **Add to Home Screen** gives an app-style icon with your logo. Android Chrome: menu > **Install app**. PC: just open the link.
+
+The home page also shows a **Download Android app (APK)** button (hidden on iPhone/iPad). The deploy workflow builds the viewer APK and publishes it next to the site as `Cricket-viewer.apk`, so the button always gives the latest version. The first deploy takes about 6 to 8 minutes because it builds the APK.
+
+The website has no login and no editing, the same as the viewer app. The controller stays Android-only.
+
 ## Saved teams (controller)
 
 When you tap **Start match** (or **Save changes**) the app saves each team's name and player list. Next time, in **New match**, pick the team chip under the team name, or just type the same name, and the players fill in by themselves. Edit the list first and it is saved again. Remove a saved team from the **Saved teams** card on the home screen. Teams are stored in Firestore (`teams`), so they stay when you update or reinstall the app and are shared by every controller login. Add the `teams` block from `firestore.rules` in the Firebase console and Publish.

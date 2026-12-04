@@ -6,6 +6,8 @@
   "scripts": {
     "build:viewer": "node scripts/build.mjs viewer",
     "build:controller": "node scripts/build.mjs controller",
+    "build:web": "node scripts/build.mjs web",
+    "preview:web": "node scripts/build.mjs web && npx serve www",
     "preview:viewer": "node scripts/build.mjs viewer && npx serve www",
     "preview:controller": "node scripts/build.mjs controller && npx serve www"
   },

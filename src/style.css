@@ -114,3 +114,4 @@ td.l small{display:block;color:#5f6368;font-size:11px}
 .foot{text-align:center;color:#cfe8d5;font-size:11px;letter-spacing:1px;padding:6px 12px 22px;opacity:.85}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chip2{border:0;border-radius:16px;padding:5px 12px;font-size:12px;font-weight:600;background:#e8f0fe;color:#1a73e8;cursor:pointer}
+a.filebtn{text-decoration:none}

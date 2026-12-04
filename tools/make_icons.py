@@ -41,6 +41,9 @@ for mode, (path, ch) in SRC.items():
     os.makedirs(f'{root}/mipmap-anydpi-v26', exist_ok=True)
     ad = '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@color/cricket_icon_bg"/>\n    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n</adaptive-icon>\n'
     for n in ('ic_launcher.xml', 'ic_launcher_round.xml'): open(f'{root}/mipmap-anydpi-v26/{n}', 'w').write(ad)
+    os.makedirs(f'icons/{mode}/web', exist_ok=True)
+    for name, z in (('apple-touch-icon.png', 180), ('icon-192.png', 192), ('icon-512.png', 512), ('favicon.png', 64)):
+        canvas(logo, z * 4, 0.84).resize((z, z), Image.LANCZOS).convert('RGB').save(f'icons/{mode}/web/{name}')
     sp = canvas(logo, 2000, 0.30)
     dr = ImageDraw.Draw(sp)
     def font(sz):

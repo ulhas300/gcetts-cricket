@@ -6,7 +6,7 @@ const VIEWER_TABS=['score','card','balls'];   /* tabs the viewer app shows. Add 
 const FB=window.FB;
 let M=[],cid=null,tab='score',vi=0,form=null,pend={e:'',w:'',who:'s',fl:''},ballFx='',pop=0,lastKey='',ppick='0:0';
 let loaded=false,errMsg='',loginErr='',loginEm='',authS=CTRL?'loading':'in',sync={pending:false,cache:false},lastJson='',unsub=null,counts={},wasOver={},afterFx=null;
-let photos={},phFor=null,phUnsub=null,saved=[],unsubT=null;
+let photos={},phFor=null,phUnsub=null,saved=[],unsubT=null,apkOk=false;
 const tot=m=>m.innings.reduce((a,i)=>a+i.balls.length,0);
 const push=m=>{m.u=Date.now();FB.saveMatch(m).catch(e=>toast('Could not save: '+((e&&(e.code||e.message))||e)))};
 function toast(t){const o=document.createElement('div');o.className='toast';o.textContent=t;document.body.appendChild(o);setTimeout(()=>o.remove(),4000)}
@@ -94,6 +94,9 @@ const savedChips=(ni,pi)=>saved.length?`<div class="chips">${saved.map(t=>`<butt
 function loadTeam(ni,pi,id){const t=saved.find(x=>x.id===id);if(!t)return;document.getElementById(ni).value=t.name;document.getElementById(pi).value=t.players.join('\n')}
 function teamTyped(ni,pi){const n=document.getElementById(ni).value,t=saved.find(x=>slug(x.name)===slug(n)),ta=document.getElementById(pi);if(t&&slug(n)&&isDef(ta.value))ta.value=t.players.join('\n')}
 function delTeam(id){const t=saved.find(x=>x.id===id);if(t&&confirm('Remove saved team "'+t.name+'"? Past matches are not affected.'))FB.removeTeam(id).catch(e=>toast('Could not remove: '+((e&&(e.code||e.message))||e)))}
+const apkH=()=>apkOk?`<div class="card"><b>Get the Android app</b><p class="g sm" style="margin:4px 0 10px">Opens faster and works like a normal app. Android only: after downloading, tap the file and allow "Install unknown apps".</p><a class="filebtn" href="Cricket-viewer.apk" download>⬇ Download Android app (APK)</a></div>`:'';
+function checkApk(){try{if(CTRL||(window.NativeBridge&&window.NativeBridge.isNative)||/iPhone|iPad|iPod/i.test(navigator.userAgent)||!/^https?:/.test(location.protocol))return;
+ fetch('Cricket-viewer.apk',{method:'HEAD',cache:'no-store'}).then(r=>{if(r.ok){apkOk=true;if(loaded&&!form&&!cid)render()}}).catch(()=>{})}catch(e){}}
 const savedH=()=>CTRL&&saved.length?`<div class="card"><b>Saved teams</b><p class="g sm" style="margin:4px 0 8px">Players fill in automatically when you pick or type the team name in a new match.</p>${saved.map(t=>`<div class="tr"><span class="tn">${badge(t)}<b>${esc(t.name)}</b>&nbsp;<span class="g sm">${t.players.length} players</span></span><button class="red" style="width:auto;padding:6px 12px;margin:0" onclick="delTeam('${t.id}')">Remove</button></div>`).join('')}</div>`:'';
 
 /* ---------- views: setup, login, home, match ---------- */
@@ -107,7 +110,7 @@ function homeH(){return homeH0()+savedH()}
 function homeH0(){
  const bar=CTRL?`<div class="top"><button class="pri" onclick="newForm()">+ New match</button><span class="sp"></span>${chipH()}<button onclick="logout()">Sign out</button></div>`
   :`<div class="top"><span class="sp"></span>${chipH()}</div>`;
- return hero()+bar+(M.length?M.slice().reverse().map(m=>{const rows=m.teams.map((t,ti)=>{const i=m.innings.findIndex(x=>x.bat===ti);let sc='Yet to bat';if(i>=0){const s=stats(m,i);sc=`${s.runs}/${s.wk} <span class="g sm">(${ov(s.l)})</span>`}
+ return hero()+bar+apkH()+(M.length?M.slice().reverse().map(m=>{const rows=m.teams.map((t,ti)=>{const i=m.innings.findIndex(x=>x.bat===ti);let sc='Yet to bat';if(i>=0){const s=stats(m,i);sc=`${s.runs}/${s.wk} <span class="g sm">(${ov(s.l)})</span>`}
   return `<div class="tr"><span class="tn">${badge(t)}<b>${esc(t.name)}</b></span><span>${sc}</span></div>`}).join('');
   return `<div class="card mi" onclick="openM('${m.id}')"><div class="g sm">${m.over?'':'<span class="live">LIVE</span>'}${esc(m.title)} - ${esc(m.date)}</div>${rows}<div class="status sm">${esc(status(m))}</div></div>`}).join(''):
   `<p class="g">${CTRL?'No matches yet. Tap "New match" to begin.':'No matches yet. Live matches will appear here automatically.'}</p>`)}
@@ -330,6 +333,7 @@ function doLogin(){const e=document.getElementById('em').value.trim(),p=document
 function logout(){if(confirm('Sign out of the controller?'))FB.signOut()}
 
 /* ---------- boot ---------- */
+checkApk();
 window.addEventListener('online',chip);window.addEventListener('offline',chip);
 if(!FB.configured())render();
 else{FB.init();

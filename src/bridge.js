@@ -1,6 +1,6 @@
 /* Bundled by esbuild into www/bridge.js. Exposes window.FB (Firebase) and window.NativeBridge (Android PDF share). */
 import {initializeApp} from 'firebase/app';
-import {initializeFirestore,getFirestore,persistentLocalCache,collection,doc,setDoc,deleteDoc,deleteField,onSnapshot} from 'firebase/firestore';
+import {initializeFirestore,getFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,deleteDoc,deleteField,onSnapshot} from 'firebase/firestore';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'firebase/auth';
 import {Capacitor} from '@capacitor/core';
 import {Filesystem,Directory} from '@capacitor/filesystem';
@@ -15,7 +15,7 @@ window.FB={
     if(db)return;
     const app=initializeApp(cfg);
     /* offline cache: the controller keeps scoring without signal and syncs later; viewers see last data */
-    try{db=initializeFirestore(app,{localCache:persistentLocalCache()})}catch(e){db=getFirestore(app)}
+    try{db=initializeFirestore(app,{localCache:persistentLocalCache(Capacitor.isNativePlatform()?{}:{tabManager:persistentMultipleTabManager()})})}catch(e){db=getFirestore(app)}
     auth=getAuth(app);
   },
   onAuth:cb=>onAuthStateChanged(auth,cb),
